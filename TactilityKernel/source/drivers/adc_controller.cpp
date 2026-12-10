@@ -15,6 +15,15 @@ error_t adc_channel_read_raw(const struct AdcChannelSpec* spec, int* out_raw, Ti
     return adc_controller_read_raw(spec->adc_controller, spec->channel, out_raw, timeout);
 }
 
+error_t adc_channel_read_millivolts(const struct AdcChannelSpec* spec, int* out_mv, TickType_t timeout) {
+    const auto* driver = device_get_driver(spec->adc_controller);
+    const auto* api = ADC_CONTROLLER_DRIVER_API(driver);
+    if (api->read_millivolts == nullptr) {
+        return ERROR_NOT_SUPPORTED;
+    }
+    return api->read_millivolts(spec->adc_controller, spec->channel, out_mv, timeout);
+}
+
 const struct DeviceType ADC_CONTROLLER_TYPE {
     .name = "adc-controller"
 };

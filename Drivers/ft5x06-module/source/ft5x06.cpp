@@ -44,7 +44,7 @@ static inline gpio_num_t pin_or_nc(const GpioPinSpec& pin) {
     return pin.gpio_controller == nullptr ? GPIO_NUM_NC : static_cast<gpio_num_t>(pin.pin);
 }
 
-static error_t pulse_reset(GpioDescriptor* descriptor) {
+static error_t pulse_reset(GpioDescriptor* descriptor, uint32_t recovery_ms) {
     if (descriptor == nullptr) {
         return ERROR_NONE;
     }
@@ -57,7 +57,7 @@ static error_t pulse_reset(GpioDescriptor* descriptor) {
     if (error != ERROR_NONE) {
         return error;
     }
-    vTaskDelay(pdMS_TO_TICKS(10));
+    vTaskDelay(pdMS_TO_TICKS(recovery_ms));
     return ERROR_NONE;
 }
 
@@ -109,7 +109,7 @@ static error_t start(Device* device) {
         return ERROR_RESOURCE;
     }
 
-    if (pulse_reset(internal->reset_descriptor) != ERROR_NONE) {
+    if (pulse_reset(internal->reset_descriptor, config->reset_recovery_ms) != ERROR_NONE) {
         LOG_E(TAG, "Failed to pulse reset pin");
         esp_lcd_panel_io_del(internal->io_handle);
         if (internal->reset_descriptor != nullptr) {

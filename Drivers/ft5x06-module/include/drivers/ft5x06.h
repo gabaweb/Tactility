@@ -23,6 +23,7 @@ struct Ft5x06Config {
     struct GpioPinSpec pin_interrupt;
     // When true, disable the controller's monitor/sleep timeout (register 0x87 = 0) after init.
     bool disable_monitor_timeout;
+    uint32_t reset_recovery_ms;
 };
 
 #ifdef __cplusplus

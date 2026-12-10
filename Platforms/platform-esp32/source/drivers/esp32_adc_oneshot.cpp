@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <esp_adc/adc_cali_scheme.h>
 #include <esp_adc/adc_oneshot.h>
 
 #include <tactility/error_esp32.h>
@@ -36,6 +37,35 @@ static error_t read_raw(Device* device, uint8_t channel, int* out_raw, TickType_
     }
     return esp_err_to_error(esp_error);
 }
+
+#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+static error_t read_millivolts(Device* device, uint8_t channel, int* out_mv, TickType_t) {
+    if (xPortInIsrContext()) {
+        return ERROR_ISR_STATUS;
+    }
+    const auto* config = GET_CONFIG(device);
+    const auto* channel_config = find_channel_config(config, channel);
+    if (channel_config == nullptr) {
+        return ERROR_OUT_OF_RANGE;
+    }
+
+    const adc_cali_curve_fitting_config_t calibration_config = {
+        .unit_id = config->unit_id,
+        .chan = channel_config->channel,
+        .atten = channel_config->atten,
+        .bitwidth = channel_config->bitwidth,
+    };
+    adc_cali_handle_t calibration;
+    esp_err_t result = adc_cali_create_scheme_curve_fitting(&calibration_config, &calibration);
+    if (result != ESP_OK) {
+        return esp_err_to_error(result);
+    }
+
+    result = adc_oneshot_get_calibrated_result(GET_HANDLE(device), calibration, channel_config->channel, out_mv);
+    adc_cali_delete_scheme_curve_fitting(calibration);
+    return esp_err_to_error(result);
+}
+#endif
 
 static error_t start(Device* device) {
     LOG_I(TAG, "start %s", device->name);
@@ -83,7 +113,12 @@ static error_t stop(Device* device) {
 }
 
 static constexpr AdcControllerApi ESP32_ADC_ONESHOT_API = {
-    .read_raw = read_raw
+    .read_raw = read_raw,
+#if ADC_CALI_SCHEME_CURVE_FITTING_SUPPORTED
+    .read_millivolts = read_millivolts,
+#else
+    .read_millivolts = nullptr,
+#endif
 };
 
 Driver esp32_adc_oneshot_driver = {

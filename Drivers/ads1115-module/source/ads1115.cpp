@@ -95,7 +95,8 @@ static error_t read_raw(Device* device, uint8_t channel, int* out_raw, TickType_
 }
 
 static constexpr AdcControllerApi ADS1115_API = {
-    .read_raw = read_raw
+    .read_raw = read_raw,
+    .read_millivolts = nullptr,
 };
 
 static error_t start(Device* device) {

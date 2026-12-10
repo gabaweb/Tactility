@@ -2,6 +2,7 @@
 #pragma once
 
 #include <tactility/drivers/adc.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -17,6 +18,8 @@ struct BatterySenseConfig {
     uint32_t multiplier;
     /** The "simple-battery" device used to derive POWER_SUPPLY_PROP_CAPACITY, NULL for a 1S LiPo */
     struct Device* monitored_battery;
+    /** Prefer a calibrated ADC voltage when supported. */
+    bool use_calibrated_voltage;
 };
 
 #ifdef __cplusplus

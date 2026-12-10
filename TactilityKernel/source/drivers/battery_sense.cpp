@@ -23,14 +23,23 @@ static bool supports_property(Device*, PowerSupplyProperty property) {
 
 static error_t read_battery_mv(Device* device, int* out_mv) {
     const auto* config = GET_PARENT_CONFIG(device);
-    int raw;
-    error_t error = adc_channel_read_raw(&config->io_channel, &raw, portMAX_DELAY);
+    int adc_mv;
+    error_t error = ERROR_NOT_SUPPORTED;
+    if (config->use_calibrated_voltage) {
+        error = adc_channel_read_millivolts(&config->io_channel, &adc_mv, portMAX_DELAY);
+    }
+    if (error == ERROR_NOT_SUPPORTED) {
+        int raw;
+        error = adc_channel_read_raw(&config->io_channel, &raw, portMAX_DELAY);
+        if (error == ERROR_NONE) {
+            adc_mv = (int)(((int64_t)raw * config->reference_voltage_mv) / ADC_MAX_RAW);
+        }
+    }
     if (error != ERROR_NONE) {
         return error;
     }
 
-    int64_t adc_mv = ((int64_t)raw * config->reference_voltage_mv) / ADC_MAX_RAW;
-    *out_mv = (int)((adc_mv * config->multiplier) / 1000);
+    *out_mv = (int)(((int64_t)adc_mv * config->multiplier) / 1000);
     return ERROR_NONE;
 }
 

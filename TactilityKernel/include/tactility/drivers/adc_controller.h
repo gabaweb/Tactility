@@ -28,6 +28,8 @@ struct AdcControllerApi {
      * @retval ERROR_TIMEOUT when the operation timed out
      */
     error_t (*read_raw)(struct Device* device, uint8_t channel, int* out_raw, TickType_t timeout);
+    /** Optional calibrated read. Returns ERROR_NOT_SUPPORTED if calibration is unavailable. */
+    error_t (*read_millivolts)(struct Device* device, uint8_t channel, int* out_mv, TickType_t timeout);
 };
 
 /**
@@ -48,6 +50,12 @@ error_t adc_controller_read_raw(struct Device* device, uint8_t channel, int* out
  * @retval ERROR_NONE when the read operation was successful
  */
 error_t adc_channel_read_raw(const struct AdcChannelSpec* spec, int* out_raw, TickType_t timeout);
+
+/**
+ * @brief Reads the calibrated voltage, in millivolts, of the specified ADC channel.
+ * @retval ERROR_NOT_SUPPORTED when the controller cannot provide a calibrated reading
+ */
+error_t adc_channel_read_millivolts(const struct AdcChannelSpec* spec, int* out_mv, TickType_t timeout);
 
 extern const struct DeviceType ADC_CONTROLLER_TYPE;
 

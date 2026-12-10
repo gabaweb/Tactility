@@ -4,17 +4,18 @@
 #include <tactility/bindings/esp32_adc_oneshot.h>
 #include <tactility/bindings/esp32_ble.h>
 #include <tactility/bindings/esp32_gpio.h>
-#include <tactility/bindings/esp32_usbhost.h>
 #include <tactility/bindings/esp32_i2c_master.h>
 #include <tactility/bindings/esp32_i2s.h>
 #include <tactility/bindings/esp32_pwm_ledc.h>
 #include <tactility/bindings/esp32_sdmmc.h>
 #include <tactility/bindings/esp32_spi.h>
 #include <tactility/bindings/esp32_usbdevice.h>
+#include <tactility/bindings/esp32_usbhost.h>
 #include <tactility/bindings/esp32_wifi_pinned.h>
 #include <tactility/bindings/battery_sense.h>
-#include <tactility/bindings/gpio_hog.h>
+#include <tactility/bindings/gpio_button.h>
 #include <tactility/bindings/pwm_backlight.h>
+#include <bindings/esp32_led_strip.h>
 #include <bindings/ili9341.h>
 #include <bindings/ft5x06.h>
 #include <bindings/es8311.h>
@@ -36,11 +37,16 @@
 		gpio-count = <49>;
 	};
 
-	/* FM8002E speaker amp enable, active-low on GPIO1 */
-	amp_enable {
-		compatible = "gpio-hog";
-		pin = <&gpio0 1 GPIO_FLAG_NONE>;
-		mode = <GPIO_HOG_MODE_OUTPUT_LOW>;
+	boot-button {
+		compatible = "gpio-button";
+		pin = <&gpio0 0 GPIO_FLAG_ACTIVE_LOW>;
+		short-press-code = <BUTTON_KEY_POWER>;
+	};
+
+	ledstrip0 {
+		compatible = "espressif,esp32-led-strip";
+		pin-data = <&gpio0 42 GPIO_FLAG_NONE>;
+		led-count = <1>;
 	};
 
 	adc0 {
@@ -54,6 +60,7 @@
 	battery-sense {
 		compatible = "battery-sense";
 		io-channel = <&adc0 0>;
+		use-calibrated-voltage;
 		reference-voltage-mv = <3300>;
 		multiplier = <2000>;
 	};
@@ -81,16 +88,21 @@
 			reg = <0x38>;
 			x-max = <240>;
 			y-max = <320>;
+			/* Mirror native X before swapping axes for landscape. */
 			swap-xy;
 			mirror-x;
 			pin-reset = <&gpio0 18 GPIO_FLAG_NONE>;
 			pin-interrupt = <&gpio0 17 GPIO_FLAG_NONE>;
+			/* FT6336G specifies 300 ms from reset release to touch reporting. */
+			reset-recovery-ms = <300>;
 		};
 
 		es8311: es8311@18 {
 			compatible = "everest,es8311";
 			reg = <0x18>;
 			i2s = <&i2s0>;
+			pin-pa = <&gpio0 1 GPIO_FLAG_NONE>;
+			pa-inverted;
 		};
 	};
 
@@ -112,6 +124,7 @@
 		compatible = "espressif,esp32-spi";
 		host = <SPI2_HOST>;
 		pin-mosi = <&gpio0 11 GPIO_FLAG_NONE>;
+		pin-miso = <&gpio0 13 GPIO_FLAG_NONE>;
 		pin-sclk = <&gpio0 12 GPIO_FLAG_NONE>;
 		cs-gpios = <&gpio0 10 GPIO_FLAG_NONE>;
 
@@ -122,9 +135,29 @@
 			swap-xy;
 			invert-color;
 			bgr-order;
+			gamma-curve = <0>;
 			pixel-clock-hz = <40000000>;
 			pin-dc = <&gpio0 46 GPIO_FLAG_NONE>;
 			backlight = <&display_backlight>;
+			// ILI9341V panel settings from the LCDWIKI ESP-IDF demo.
+			init-sequence = [
+				0xCF 3 0  0x00 0xC1 0x30
+				0xED 4 0  0x64 0x03 0x12 0x81
+				0xE8 3 0  0x85 0x00 0x78
+				0xCB 5 0  0x39 0x2C 0x00 0x34 0x02
+				0xF7 1 0  0x20
+				0xEA 2 0  0x00 0x00
+				0xC0 1 0  0x13
+				0xC1 1 0  0x13
+				0xC5 2 0  0x22 0x35
+				0xC7 1 0  0xBD
+				0xB6 2 0  0x0A 0x82
+				0xF6 2 0  0x01 0x30
+				0xB1 2 0  0x00 0x1B
+				0xF2 1 0  0x00
+				0xE0 15 0  0x0F 0x35 0x31 0x0B 0x0F 0x06 0x49 0xA7 0x33 0x07 0x0F 0x03 0x0C 0x0A 0x00
+				0xE1 15 0  0x00 0x0A 0x0F 0x04 0x11 0x08 0x36 0x58 0x4D 0x07 0x10 0x0C 0x32 0x34 0x0F
+			];
 		};
 	};
 

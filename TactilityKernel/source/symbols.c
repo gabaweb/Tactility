@@ -165,6 +165,7 @@ const struct ModuleSymbol KERNEL_SYMBOLS[] = {
     // drivers/adc_controller
     DEFINE_MODULE_SYMBOL(adc_controller_read_raw),
     DEFINE_MODULE_SYMBOL(adc_channel_read_raw),
+    DEFINE_MODULE_SYMBOL(adc_channel_read_millivolts),
     DEFINE_MODULE_SYMBOL(ADC_CONTROLLER_TYPE),
     // drivers/backlight
     DEFINE_MODULE_SYMBOL(backlight_set_brightness),
