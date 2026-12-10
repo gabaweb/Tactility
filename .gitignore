@@ -38,3 +38,6 @@ __pycache__
 .ccache-stats.txt
 build-version.txt
 build-source.txt
+
+# GabaTactility
+/refs
